@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 1</title>
+</head>
+<body>
+    <main>
+        <h1>Поточна погода</h1>
+        <div id="weather">
+            <p id="temperature"></p>
+            <p id="description"></p>
+        </div>
+    </main>
+</body>
+
+<script>
+    const tempEl = document.getElementById('temperature');
+    const descEl = document.getElementById('description');
+
+    const weatherCodeDescriptions = {
+        0: 'Ясно',
+        1: 'Переважно ясно',
+        2: 'Мінлива хмарність',
+        3: 'Похмуро',
+        45: 'Туман',
+        48: 'Піщаний туман',
+        51: 'Легкий дрібний дощ',
+        53: 'Помірний дрібний дощ',
+        55: 'Щільний дрібний дощ',
+        56: 'Легкий морозний дрібний дощ',
+        57: 'Щільний морозний дрібний дощ',
+        61: 'Легкий дощ',
+        63: 'Помірний дощ',
+        65: 'Сильний дощ',
+        66: 'Легкий морозний дощ',
+        67: 'Сильний морозний дощ',
+        71: 'Легкий сніг',
+        73: 'Помірний сніг',
+        75: 'Сильний сніг',
+        77: 'Сніг градинки',
+        80: 'Легкий зливовий дощ',
+        81: 'Помірний зливовий дощ',
+        82: 'Сильний зливовий дощ',
+        85: 'Легкий снігопад',
+        86: 'Сильний снігопад',
+        95: 'Гроза',
+        96: 'Гроза з легким градом',
+        99: 'Гроза з сильним градом'
+    };
+
+    async function fetchWeather() {
+        const latitude = 50.45;
+        const longitude = 30.52;
+        const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`;
+
+        try {
+            const response = await fetch(apiUrl);
+            if (!response.ok) {
+                throw new Error(`Помилка HTTP: ${response.status}`);
+            }
+            const data = await response.json();
+            const currentWeather = data.current_weather;
+            if (!currentWeather) {
+                throw new Error('Не вдалось отримати поточні погодні дані.');
+            }
+
+            const temperature = currentWeather.temperature;
+            const weatherCode = currentWeather.weathercode;
+            const description = weatherCodeDescriptions[weatherCode] || 'Невідомий стан погоди';
+
+            tempEl.textContent = `Температура: ${temperature}°C`;
+            descEl.textContent = `Опис: ${description}`;
+        } catch (error) {
+            console.error('Weather fetch error:', error);
+        }
+    }
+
+    fetchWeather();
+</script>
+</html>

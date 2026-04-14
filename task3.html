@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movie Tracker</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h1 class="h3">Відстеження фільмів</h1>
+        <p class="text-muted mb-0">Додавайте нові фільми та зберігайте рецензії у JSON.</p>
+      </div>
+      <div>
+        <button id="exportBtn" class="btn btn-outline-primary me-2">Експорт JSON</button>
+        <button id="importBtn" class="btn btn-outline-secondary">Імпорт JSON</button>
+        <input id="importFile" type="file" accept="application/json" class="d-none" />
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-body">
+        <form id="movieForm" class="row g-3">
+          <div class="col-md-6">
+            <label for="title" class="form-label">Назва фільму</label>
+            <input type="text" class="form-control" id="title" required>
+          </div>
+          <div class="col-md-6">
+            <label for="director" class="form-label">Режисер</label>
+            <input type="text" class="form-control" id="director" required>
+          </div>
+          <div class="col-md-4">
+            <label for="year" class="form-label">Рік</label>
+            <input type="number" class="form-control" id="year" min="1900" max="2100" required>
+          </div>
+          <div class="col-md-4">
+            <label for="rating" class="form-label">Оцінка</label>
+            <select class="form-select" id="rating" required>
+              <option value="" selected>Оберіть</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label for="genre" class="form-label">Жанр</label>
+            <input type="text" class="form-control" id="genre">
+          </div>
+          <div class="col-12">
+            <label for="review" class="form-label">Рецензія</label>
+            <textarea class="form-control" id="review" rows="3"></textarea>
+          </div>
+          <div class="col-12 text-end">
+            <button type="submit" class="btn btn-primary">Додати фільм</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <section>
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-column flex-md-row">
+        <div>
+          <h2 class="h5 mb-0">Список фільмів</h2>
+          <span id="movieCount" class="text-muted"></span>
+        </div>
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-md-4">
+          <input id="searchInput" type="text" class="form-control" placeholder="Пошук за назвою">
+        </div>
+        <div class="col-md-4">
+          <select id="sortSelect" class="form-select">
+            <option value="title">Сортувати за назвою</option>
+            <option value="yearAsc">Рік (зростання)</option>
+            <option value="yearDesc">Рік (спадання)</option>
+            <option value="ratingDesc">Оцінка (спадання)</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <select id="ratingFilter" class="form-select">
+            <option value="all">Усі оцінки</option>
+            <option value="5">5</option>
+            <option value="4">4</option>
+            <option value="3">3</option>
+            <option value="2">2</option>
+            <option value="1">1</option>
+          </select>
+        </div>
+      </div>
+      <div id="movieList"></div>
+    </section>
+  </div>
+
+  <script>
+    const storageKey = 'movieTrackerData';
+    const movieForm = document.getElementById('movieForm');
+    const titleInput = document.getElementById('title');
+    const directorInput = document.getElementById('director');
+    const yearInput = document.getElementById('year');
+    const ratingInput = document.getElementById('rating');
+    const genreInput = document.getElementById('genre');
+    const reviewInput = document.getElementById('review');
+    const movieList = document.getElementById('movieList');
+    const movieCount = document.getElementById('movieCount');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const importFile = document.getElementById('importFile');
+    const searchInput = document.getElementById('searchInput');
+    const sortSelect = document.getElementById('sortSelect');
+    const ratingFilter = document.getElementById('ratingFilter');
+
+    let movies = [];
+    let currentSearch = '';
+    let currentSort = 'title';
+    let currentRating = 'all';
+
+    function loadMovies() {
+      const stored = localStorage.getItem(storageKey);
+      if (stored) {
+        try {
+          movies = JSON.parse(stored);
+        } catch (error) {
+          movies = [];
+        }
+      }
+    }
+
+    function saveMovies() {
+      localStorage.setItem(storageKey, JSON.stringify(movies));
+    }
+
+    function getDisplayedMovies() {
+      return movies
+        .filter((movie) => {
+          if (currentRating !== 'all' && String(movie.rating) !== currentRating) {
+            return false;
+          }
+          const query = currentSearch.toLowerCase();
+          if (!query) {
+            return true;
+          }
+          return movie.title.toLowerCase().includes(query);
+        })
+        .sort((a, b) => {
+          if (currentSort === 'title') {
+            return a.title.localeCompare(b.title, 'uk', { sensitivity: 'base' });
+          }
+          if (currentSort === 'yearAsc') {
+            return Number(a.year) - Number(b.year);
+          }
+          if (currentSort === 'yearDesc') {
+            return Number(b.year) - Number(a.year);
+          }
+          if (currentSort === 'ratingDesc') {
+            return Number(b.rating) - Number(a.rating);
+          }
+          return 0;
+        });
+    }
+
+    function renderMovies() {
+      movieList.innerHTML = '';
+      const displayedMovies = getDisplayedMovies();
+      movieCount.textContent = displayedMovies.length === movies.length
+        ? `${movies.length} фільмів`
+        : `${displayedMovies.length} із ${movies.length} фільмів`;
+
+      if (displayedMovies.length === 0) {
+        movieList.innerHTML = '<div class="alert alert-secondary">Немає знайдених фільмів.</div>';
+        return;
+      }
+
+      displayedMovies.forEach((movie) => {
+        const index = movies.indexOf(movie);
+        const card = document.createElement('div');
+        card.className = 'card mb-3';
+        card.innerHTML = `
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <h3 class="h5 mb-1">${movie.title}</h3>
+                <p class="mb-1"><strong>Режисер:</strong> ${movie.director}</p>
+                <p class="mb-1"><strong>Рік:</strong> ${movie.year}</p>
+                <p class="mb-1"><strong>Жанр:</strong> ${movie.genre || 'Не вказано'}</p>
+                <p class="mb-1"><strong>Оцінка:</strong> ${movie.rating}/5</p>
+              </div>
+              <button class="btn btn-sm btn-outline-danger" data-index="${index}">Видалити</button>
+            </div>
+            <p class="mb-0"><strong>Рецензія:</strong></p>
+            <p class="mb-0">${movie.review || 'Немає рецензії.'}</p>
+          </div>
+        `;
+        movieList.appendChild(card);
+      });
+
+      movieList.querySelectorAll('button[data-index]').forEach(button => {
+        button.addEventListener('click', () => {
+          const index = Number(button.dataset.index);
+          if (index >= 0) {
+            movies.splice(index, 1);
+            saveMovies();
+            renderMovies();
+          }
+        });
+      });
+    }
+
+    function clearForm() {
+      movieForm.reset();
+      ratingInput.value = '';
+    }
+
+    movieForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      const title = titleInput.value.trim();
+      const director = directorInput.value.trim();
+      const year = yearInput.value.trim();
+      const rating = ratingInput.value;
+      const genre = genreInput.value.trim();
+      const review = reviewInput.value.trim();
+
+      if (!title || !director || !year || !rating) {
+        return;
+      }
+
+      movies.push({
+        title,
+        director,
+        year,
+        rating,
+        genre,
+        review,
+        addedAt: new Date().toISOString()
+      });
+
+      saveMovies();
+      renderMovies();
+      clearForm();
+    });
+
+    searchInput.addEventListener('input', () => {
+      currentSearch = searchInput.value.trim();
+      renderMovies();
+    });
+
+    sortSelect.addEventListener('change', () => {
+      currentSort = sortSelect.value;
+      renderMovies();
+    });
+
+    ratingFilter.addEventListener('change', () => {
+      currentRating = ratingFilter.value;
+      renderMovies();
+    });
+
+    exportBtn.addEventListener('click', () => {
+      const jsonData = JSON.stringify(movies, null, 2);
+      const blob = new Blob([jsonData], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'movies.json';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    });
+
+    importBtn.addEventListener('click', () => {
+      importFile.click();
+    });
+
+    importFile.addEventListener('change', () => {
+      const file = importFile.files[0];
+      if (!file) {
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const importedMovies = JSON.parse(reader.result);
+          if (Array.isArray(importedMovies)) {
+            movies = importedMovies;
+            saveMovies();
+            renderMovies();
+          } else {
+            alert('Файл має містити масив об’єктів фільмів.');
+          }
+        } catch {
+          alert('Не вдалося розпізнати JSON.');
+        }
+        importFile.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    });
+
+    loadMovies();
+    renderMovies();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
